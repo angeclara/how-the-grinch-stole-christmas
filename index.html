@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mordet på Nissen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+html{font-size:clamp(15px,.45vw + 11px,26px)}
+@media(max-width:600px){html{font-size:16px}}
+:root{color-scheme:dark;--bg:#1b120e;--ink:#efe8dc;--mut:rgb(181 169 154/.9);--glass:rgb(239 232 220/.05);--glass2:rgb(239 232 220/.09);--stroke:rgb(239 232 220/.1);--lime:#c9a24a;--b1:#7d1622;--b2:#1f4a33;--b3:#8a6a26;--cream:#efe8dc;--choc:#2a1a14}
+body.is-night{--bg:#0f1712;--b1:#1f4a33;--b2:#4f6b55;--b3:#25332b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.5 Outfit,ui-rounded,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;transition:opacity .8s;
+ background:radial-gradient(42rem 32rem at 12% 8%,color-mix(in srgb,var(--b1) 70%,transparent),transparent 65%),radial-gradient(36rem 30rem at 92% 30%,color-mix(in srgb,var(--b2) 45%,transparent),transparent 65%),radial-gradient(40rem 28rem at 55% 105%,color-mix(in srgb,var(--b3) 45%,transparent),transparent 65%)}
+h1,h2{font-weight:500;letter-spacing:-.025em;line-height:1.05;margin:0 0 .35em}
+h1{font-size:clamp(2.9rem,7vw,5.25rem)}h2{font-size:clamp(1.9rem,4.2vw,3.1rem)}
+.w{max-width:min(94vw,72rem);margin:0 auto;padding:2rem 1.25rem 5rem}
+button,input{font:inherit;font-size:1.0625rem}
+button{min-height:3.1rem;padding:0 1.5rem;border-radius:999px;border:0;background:var(--cream);color:var(--choc);font-weight:500;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:.5em;transition:background .2s,transform .2s,opacity .2s}
+button:hover{background:#e2d8c8}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.3;cursor:default;transform:none}
+button.gold::after{content:"›";font-size:1.35em;line-height:0;margin-top:-.08em}
+button.ghost{background:var(--glass2);color:var(--ink);border:1px solid var(--stroke);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+button.ghost:hover{background:rgb(239 232 220/.15)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+input{min-height:3.25rem;border-radius:999px;border:1px solid var(--stroke);background:var(--glass);color:var(--ink);padding:0 1.25rem;width:100%;transition:border-color .2s}
+input:focus{border-color:var(--lime);outline:0}
+input::placeholder{text-transform:none;letter-spacing:0;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:.625rem;align-items:center}
+.mut{color:var(--mut)}.small{font-size:.875rem}
+.box{background:var(--glass);border:1px solid var(--stroke);border-radius:1.75rem;padding:1.4rem;backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px)}
+.chip{display:inline-block;font-size:.75rem;font-weight:500;border-radius:999px;padding:.2rem .7rem}
+.t-ond{background:rgb(125 146 120/.22);color:#b9cbb2}.t-god{background:rgb(160 30 45/.3);color:#f0b9b9}.t-alene{background:rgb(181 169 154/.2);color:#d8cdbd}
+.err{color:#f0a3a3;font-weight:500}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#land{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3rem;align-items:center;min-height:84vh}
+#land p{font-size:1.3rem;font-weight:300;line-height:1.4;color:var(--mut);max-width:28em;margin:0 0 1.75rem}
+#land .art{border-radius:2rem;overflow:hidden;border:1px solid var(--stroke)}
+#land svg{width:100%;height:auto;display:block}
+#land label b{font-size:.9rem;color:var(--mut);font-weight:400}
+#land .box .row input{flex:1}
+@media(max-width:780px){#land{grid-template-columns:1fr;gap:1.75rem;min-height:0}#land .art{order:-1}}
+</style>
+<main class="w" id="app">
+ <section id="land">
+  <div>
+   <h1>Mordet på Nissen</h1>
+   <p>Nissen er funnet død bak pepperkakehuset. Grinchen er blant oss. Alle spiller på sin egen telefon, og spillederen styrer fra storskjermen.</p>
+   <div class="box">
+    <label for="jcode"><b>Bli med i et spill</b></label>
+    <div class="row" style="margin-top:0.5rem;flex-wrap:nowrap"><input id="jcode" placeholder="Kode, f.eks. KJXP" maxlength="4" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em;font-weight:500"><button id="jgo">Bli med</button></div>
+   </div>
+   <div class="row" style="margin-top:0.875rem"><button class="gold" id="hostgo">Jeg er spilleder</button><span id="resume"></span></div>
+  </div>
+  <div class="art">
+   <svg viewBox="0 0 600 420" role="img" aria-label="Et pepperkakehus i snøen om natten, med omrisset av Nissen på bakken og grønne fotspor">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b120e"/><stop offset="1" stop-color="#5a1a20"/></linearGradient></defs><rect width="600" height="420" fill="url(#sky)"/>
+    <g fill="#fff" opacity=".85"><circle cx="60" cy="50" r="2"/><circle cx="140" cy="90" r="1.5"/><circle cx="250" cy="40" r="2"/><circle cx="380" cy="70" r="1.5"/><circle cx="560" cy="120" r="1.5"/><circle cx="90" cy="150" r="1.5"/><circle cx="470" cy="160" r="2"/></g>
+    <circle cx="500" cy="80" r="34" fill="#d9b765"/><circle cx="514" cy="72" r="30" fill="#24160f"/>
+    <path d="M0 330 Q150 300 300 318 T600 305 V420 H0Z" fill="#ddd2c2"/>
+    <g transform="translate(110 168)"><path d="M0 80 L110 0 L220 80 Z" fill="#fff"/><path d="M10 78 L110 6 L210 78 Z" fill="#b86b32"/><rect x="20" y="78" width="180" height="104" fill="#c27a3e"/><path d="M20 78 h180" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M30 96 q10 8 20 0 q10 8 20 0 q10 8 20 0 q10 8 20 0 q10 8 20 0 q10 8 20 0 q10 8 20 0 q10 8 20 0" fill="none" stroke="#fff" stroke-width="4"/><rect x="88" y="120" width="44" height="62" rx="22" fill="#5a2a12"/><rect x="36" y="114" width="34" height="30" fill="#f8c95a"/><rect x="150" y="114" width="34" height="30" fill="#f8c95a"/><g fill="#d6232f"><circle cx="40" cy="168" r="6"/><circle cx="180" cy="168" r="6"/><circle cx="110" cy="40" r="7"/></g></g>
+    <g transform="translate(350 330)" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"><circle cx="0" cy="0" r="16"/><path d="M14 6 L90 14 L96 -8 L20 -14Z"/><path d="M90 0 l30 -18 M92 10 l32 14 M30 -12 l-10 -30 M50 -10 l20 -30"/></g>
+    <path d="M338 318 l-14 -16 l24 -6 z" fill="#d6232f"/><circle cx="324" cy="302" r="5" fill="#fff"/>
+    <g fill="#7d9278"><ellipse cx="470" cy="360" rx="7" ry="11" transform="rotate(-20 470 360)"/><ellipse cx="500" cy="380" rx="7" ry="11" transform="rotate(-30 500 380)"/><ellipse cx="530" cy="362" rx="7" ry="11" transform="rotate(-20 530 362)"/><ellipse cx="560" cy="384" rx="7" ry="11" transform="rotate(-30 560 384)"/></g>
+    <g fill="#1f4a33"><path d="M40 330 l30 -110 l30 110z"/><path d="M520 300 l22 -80 l22 80z"/></g>
+   </svg>
+  </div>
+ </section>
+</main>
+
+<style>
+.host-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:2rem;align-items:start}
+@media(max-width:860px){.host-top{grid-template-columns:1fr}}
+.code{font-size:clamp(4.5rem,13vw,9.5rem);font-weight:500;letter-spacing:.08em;line-height:1;font-variant-numeric:tabular-nums}
+#qr{background:var(--cream);padding:.9rem;border-radius:1.5rem;width:max-content;margin-inline:auto}
+#qr img,#qr canvas{display:block}
+#qr+.box{margin-top:1.1rem}
+.plist{display:flex;flex-wrap:wrap;gap:.5rem;margin:.9rem 0}
+.pl{background:var(--glass2);border:1px solid var(--stroke);border-radius:999px;padding:.45rem .9rem;font-weight:400;font-size:.95rem;display:inline-flex;gap:.5rem;align-items:center}
+.pl.off{opacity:.4}.pl.dead{text-decoration:line-through;opacity:.35;background:transparent}
+.pl button{min-height:1.5rem;width:1.5rem;padding:0;border-radius:50%;background:var(--glass2);color:var(--mut);font-size:.75rem}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.625rem;margin:.75rem 0}
+.nums label{font-size:.8rem;color:var(--mut)}
+.nums input{min-height:2.9rem;margin-top:.25rem;border-radius:1rem;text-align:center}
+.check{display:flex;flex-direction:row-reverse;justify-content:space-between;gap:.625rem;align-items:center;min-height:2.9rem;border-top:1px solid var(--stroke)}
+.check input{width:1.3rem;height:1.3rem;min-height:0;accent-color:var(--lime)}
+.say{font-size:clamp(1.35rem,3vw,2.1rem);font-weight:300;line-height:1.3;color:var(--mut);margin:.5rem 0 1.75rem;max-width:26em}
+.story{font-size:clamp(1.6rem,3.6vw,2.8rem);font-weight:400;letter-spacing:-.02em;line-height:1.2;background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border-radius:2rem;padding:2rem;margin:.75rem 0 1.5rem}
+.clock{font-size:clamp(5.5rem,17vw,14rem);font-weight:200;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.prog{height:.35rem;border-radius:99px;background:var(--glass2);overflow:hidden;margin:1.1rem 0 .5rem;max-width:32rem}
+.prog i{display:block;height:100%;background:var(--lime);transition:width .4s}
+details{margin-top:2.25rem}details summary{cursor:pointer;color:var(--mut);min-height:2.75rem;display:flex;align-items:center}
+.rt{display:grid;grid-template-columns:repeat(auto-fill,minmax(13.75rem,1fr));gap:.5rem}
+.rt div{background:var(--glass);border:1px solid var(--stroke);border-radius:1.1rem;padding:.6rem .9rem;font-size:.95rem;display:flex;justify-content:space-between;gap:.5rem;align-items:center}
+.rt b{font-weight:500}
+.rt button{min-height:1.9rem;padding:0 .75rem;font-size:.8rem}
+.big-win{font-size:clamp(2.5rem,7vw,5.25rem)}
+</style>
+
+<style>
+.me{display:flex;justify-content:space-between;align-items:center;gap:.625rem;margin-bottom:1.1rem}
+.me b{font-size:1.25rem;font-weight:500}
+.rolecard{display:grid;grid-template-columns:4.75rem minmax(0,1fr);gap:1rem;background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border-radius:1.75rem;padding:1.1rem;margin:.6rem 0 1.1rem}
+.rolecard svg{width:4.75rem;height:4.75rem;background:var(--glass2);border:1px solid var(--stroke);border-radius:1.3rem;padding:.5rem}
+.rolecard h3{margin:0 0 .3rem;font-size:1.6rem;font-weight:500;letter-spacing:-.02em}
+.rolecard p{margin:.5rem 0 0;font-size:.95rem;color:var(--mut);font-weight:300}
+.rolecard p b{color:var(--ink);font-weight:400}
+.hidden-role{background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border-radius:1.75rem;padding:2.25rem 1.4rem;text-align:center;margin:.6rem 0}
+.hidden-role p{color:var(--mut);font-weight:300}
+.choices{display:grid;gap:.4rem;margin:.9rem 0}
+.choices button{background:var(--glass);color:var(--ink);border:1px solid var(--stroke);border-radius:1.25rem;min-height:3.5rem;justify-content:space-between;font-weight:400;padding:0 1.1rem;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.choices button:hover{background:var(--glass2)}
+.choices button::after{content:"";width:1.4rem;height:1.4rem;border-radius:50%;border:1px solid var(--stroke)}
+.choices button.on{background:var(--cream);color:var(--choc);border-color:var(--cream)}
+.choices button.on::after{content:"✓";display:grid;place-items:center;font-size:.8rem;background:#7d1622;color:var(--cream);border:0}
+.choices button:disabled{opacity:.45}
+.choices button:disabled.on{opacity:1}
+.note{background:var(--glass);border:1px solid var(--stroke);border-radius:1.25rem;padding:.9rem 1.1rem;margin:.75rem 0}
+.ok{color:#a9c2a0;font-weight:500}.bad{color:#f08a8a;font-weight:500}
+#conn{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);background:rgb(42 26 20/.85);border:1px solid var(--stroke);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;border-radius:999px;padding:.75rem 1.4rem;font-size:.95rem;display:none;max-width:calc(100% - 2rem);text-align:center}
+</style>
+<div id="conn"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const PREFIX='mpn-xmas-26-';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const app=$('app');
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+const ICON={
+grinch:'<svg viewBox="0 0 80 80"><circle cx="40" cy="48" r="24" fill="#5fae3a"/><path d="M14 36 Q36 0 68 30 Z" fill="#c8202c"/><rect x="12" y="30" width="56" height="9" rx="4.5" fill="#fff"/><circle cx="68" cy="30" r="6" fill="#fff"/><path d="M27 46 l10 3 M53 46 l-10 3" stroke="#1e3d12" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="51" r="3.5" fill="#f2d21b"/><circle cx="48" cy="51" r="3.5" fill="#f2d21b"/><path d="M27 59 Q40 70 55 57" fill="none" stroke="#1e3d12" stroke-width="3" stroke-linecap="round"/></svg>',
+engel:'<svg viewBox="0 0 80 80"><ellipse cx="40" cy="12" rx="14" ry="5" fill="none" stroke="#e3a72a" stroke-width="4"/><ellipse cx="20" cy="44" rx="14" ry="20" fill="#e7eef7" stroke="#b9c6d6" stroke-width="2"/><ellipse cx="60" cy="44" rx="14" ry="20" fill="#e7eef7" stroke="#b9c6d6" stroke-width="2"/><path d="M28 76 L40 36 L52 76Z" fill="#fff" stroke="#d6c7a0" stroke-width="2"/><circle cx="40" cy="28" r="10" fill="#f4caa2"/></svg>',
+politi:'<svg viewBox="0 0 80 80"><path d="M40 6 L49 28 L73 30 L55 46 L61 70 L40 57 L19 70 L25 46 L7 30 L31 28Z" fill="#e3a72a" stroke="#9c6a10" stroke-width="2"/><circle cx="40" cy="40" r="10" fill="#b3202a"/><path d="M40 33 v14 M33 40 h14" stroke="#fff" stroke-width="3"/></svg>',
+alv:'<svg viewBox="0 0 80 80"><path d="M18 38 L48 4 L62 38Z" fill="#2f7d3a"/><circle cx="48" cy="6" r="5" fill="#e3a72a"/><rect x="16" y="34" width="48" height="8" rx="4" fill="#b3202a"/><path d="M18 52 l-10 -8 l12 -2Z M62 52 l10 -8 l-12 -2Z" fill="#f4caa2"/><circle cx="40" cy="54" r="18" fill="#f4caa2"/><circle cx="33" cy="52" r="2.5" fill="#2a1113"/><circle cx="47" cy="52" r="2.5" fill="#2a1113"/><path d="M33 62 Q40 67 47 62" fill="none" stroke="#2a1113" stroke-width="2.5" stroke-linecap="round"/></svg>',
+snomann:'<svg viewBox="0 0 80 80"><circle cx="40" cy="58" r="20" fill="#fff" stroke="#9fb1c4" stroke-width="2"/><circle cx="40" cy="30" r="14" fill="#fff" stroke="#9fb1c4" stroke-width="2"/><rect x="28" y="4" width="24" height="16" fill="#2a1113"/><rect x="22" y="18" width="36" height="4" fill="#2a1113"/><path d="M40 31 l14 3 l-14 3Z" fill="#ee7d22"/><circle cx="35" cy="27" r="2" fill="#2a1113"/><circle cx="45" cy="27" r="2" fill="#2a1113"/></svg>',
+rudolf:'<svg viewBox="0 0 80 80"><path d="M28 26 C20 14 14 10 8 4 M22 16 l-10 4 M52 26 C60 14 66 10 72 4 M58 16 l10 4" stroke="#7a4a22" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="46" rx="20" ry="24" fill="#a0612f"/><ellipse cx="40" cy="58" rx="13" ry="10" fill="#c98a55"/><circle cx="32" cy="40" r="3" fill="#2a1113"/><circle cx="48" cy="40" r="3" fill="#2a1113"/><circle cx="40" cy="58" r="8" fill="#e0182b"/></svg>'
+};
+const R={
+grinch:{n:'Grinchen',tm:'ond',tl:'Grinch-laget',t:'Hver natt velger Grinchene sammen én person som blir borte. Bli enige på telefonen.',w:'Du vinner når Grinchene er like mange som resten.'},
+engel:{n:'Julengel',tm:'god',tl:'Alvelaget',t:'Hver natt velger du én person (ikke deg selv) som er beskyttet mot Grinchene.',w:'Du vinner når alle Grinchene er stemt ut.'},
+politi:{n:'Nissepoliti',tm:'god',tl:'Alvelaget',t:'Hver natt sjekker du én person og får vite om hen er en Grinch.',w:'Du vinner når alle Grinchene er stemt ut.'},
+alv:{n:'Alv',tm:'god',tl:'Alvelaget',t:'Du har ingen nattevne, men stemmen din teller. Finn Grinchene!',w:'Du vinner når alle Grinchene er stemt ut.'},
+snomann:{n:'Snømannen',tm:'alene',tl:'Spiller alene',t:'Du vil bare smelte bort. Få de andre til å stemme deg ut på dagen.',w:'Du vinner alene hvis du blir stemt ut.'},
+rudolf:{n:'Rudolf',tm:'god',tl:'Alvelaget',t:'Stemmen din teller dobbelt, men alle får se hvem du stemte på.',w:'Du vinner når alle Grinchene er stemt ut.'}
+};
+const STORIES=[
+'{n} ble funnet stivnet i glasuren på pepperkakehuset.',
+'{n} gikk for å hente mer gløgg og kom aldri tilbake. Bare en grønn hårtust lå igjen.',
+'{n} ble viklet inn i julelysene, og noen satte støpselet i.',
+'{n} åpnet secret santa-gaven for tidlig. Det var en felle.',
+'{n} ble funnet under juletreet, pent innpakket og uten gavelapp.',
+'{n} spiste den siste pepperkaken. Den var tilsatt noe som ikke var kanel.',
+'{n} ble sist sett på vei til kopirommet. Der ligger nå bare en tom nisselue.',
+'{n} fikk en kransekake over seg. Alle elleve ringene.',
+'{n} sa «det er jo ikke jul ennå» én gang for mye.',
+'Det ligger grønne fotspor i snøen og en ensom tøffel. Farvel, {n}.',
+'{n} ble funnet i risengrynsgrøten. Mandelen ble aldri funnet.'
+];
+const SAVED=['Grinchene slo til i natt, men en engel kom først. Alle våknet i live!','Noen hørte et skrik i natt, men englene var på vakt. Ingen døde.'];
+const WIN={alver:'Alvene har reddet julen!',grinch:'Grinchene har stjålet julen!',snomann:'Snømannen smeltet fornøyd bort og vant alene!'};
+
+const roleCard=id=>{const r=R[id];return `<div class="rolecard">${ICON[id]}<div><h3>${r.n}</h3><span class="chip t-${r.tm}">${r.tl}</span><p>${r.t}</p><p><b>${r.w}</b></p></div></div>`};
+const conn$=t=>{const c=$('conn');c.textContent=t||'';c.style.display=t?'block':'none'};
+
+/* ---------- landing ---------- */
+const params=new URLSearchParams(location.search);
+const saved=ls.get('mpn-host');
+if(saved&&saved.code)$('resume').innerHTML=`<button class="ghost" id="resgo">Fortsett spill ${esc(saved.code)}</button>`;
+const go=()=>{const c=$('jcode').value.trim().toUpperCase();if(c.length===4)startPlayer(c)};
+$('jgo').onclick=go;$('jcode').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+$('hostgo').onclick=()=>startHost(null);
+if($('resgo'))$('resgo').onclick=()=>startHost(saved);
+if(params.get('r'))startPlayer(params.get('r').toUpperCase());
+
+function noPeer(){if(typeof Peer==='undefined'){app.innerHTML='<h2>Får ikke lastet spillmotoren</h2><p>Sjekk nettforbindelsen og last inn siden på nytt.</p>';return true}return false}
+
+/* =========================================================
+   HOST
+   ========================================================= */
+function startHost(resume){
+ if(noPeer())return;
+ const mk=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
+ let G=resume||{code:mk(),phase:'lobby',players:[],round:0,picks:{},cop:{},copNight:{},votes:{},voteOpen:false,story:'',result:'',winner:null,setup:{g:2,e:2,p:2,s:false,r:false}};
+ G.players.forEach(p=>p.online=false);
+ const conns={};
+ let peer,timer=180,left=180,tick=null,qrDone=false;
+ const P=pid=>G.players.find(p=>p.pid===pid);
+ const alive=()=>G.players.filter(p=>p.alive);
+ const save=()=>ls.set('mpn-host',G);
+
+ const open=()=>{
+  peer=new Peer(PREFIX+G.code,{debug:0});
+  peer.on('open',()=>{conn$('');render()});
+  peer.on('error',e=>{
+   if(e.type==='unavailable-id'){if(resume){conn$('Koden er fortsatt opptatt. Prøver igjen …');setTimeout(()=>{peer.destroy();open()},4000)}else{G.code=mk();peer.destroy();open()}}
+   else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){conn$('Mistet kontakten med koblingstjenesten. Prøver igjen …');setTimeout(()=>{try{peer.reconnect()}catch(x){}},3000)}
+  });
+  peer.on('disconnected',()=>{conn$('Kobler til på nytt …');setTimeout(()=>{try{peer.reconnect()}catch(x){}},2000)});
+  peer.on('connection',c=>{
+   c.on('data',d=>onMsg(c,d));
+   c.on('close',()=>{for(const pid in conns)if(conns[pid]===c){delete conns[pid];const p=P(pid);if(p)p.online=false;render()}});
+  });
+ };
+
+ function onMsg(c,d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='join'){
+   const pid=String(d.pid||'').slice(0,40),name=String(d.name||'').trim().slice(0,24);
+   let p=P(pid);
+   if(!p){
+    if(G.phase!=='lobby'){c.send({t:'err',msg:'Spillet er allerede i gang. Spør spillederen.'});return}
+    if(!name){c.send({t:'err',msg:'Skriv inn navnet ditt.'});return}
+    let nm=name,i=2;while(G.players.some(q=>q.name.toLowerCase()===nm.toLowerCase()))nm=name+' '+i++;
+    p={pid,name:nm,role:null,alive:true,online:true};G.players.push(p);
+   }
+   conns[pid]=c;p.online=true;sync();return;
+  }
+  const pid=Object.keys(conns).find(k=>conns[k]===c);const p=pid&&P(pid);if(!p||!p.alive)return;
+  const tg=P(d.target);
+  if(d.t==='pick'&&G.phase==='night'&&tg&&tg.alive&&tg.pid!==p.pid){
+   if(p.role==='grinch'&&tg.role==='grinch')return;
+   if(p.role==='politi'){if(G.copNight[p.pid]===G.round)return;G.copNight[p.pid]=G.round;(G.cop[p.pid]=G.cop[p.pid]||[]).push({name:tg.name,isG:tg.role==='grinch',round:G.round})}
+   G.picks[p.pid]=tg.pid;sync();
+  }
+  if(d.t==='vote'&&G.phase==='day'&&G.voteOpen&&tg&&tg.alive&&tg.pid!==p.pid){G.votes[p.pid]=tg.pid;sync()}
+ }
+
+ function view(p){
+  const v={t:'view',phase:G.phase,round:G.round,code:G.code,story:G.story,result:G.result,winner:G.winner,voteOpen:G.voteOpen,
+   me:{pid:p.pid,name:p.name,role:G.phase==='lobby'?null:p.role,alive:p.alive},
+   players:G.players.map(q=>({pid:q.pid,name:q.name,alive:q.alive,role:(!q.alive||G.phase==='end')?q.role:null}))};
+  if(p.role==='grinch'&&G.phase!=='lobby')v.mates=G.players.filter(q=>q.role==='grinch'&&q.pid!==p.pid).map(q=>({pid:q.pid,name:q.name,alive:q.alive,pick:G.phase==='night'&&G.picks[q.pid]?(P(G.picks[q.pid])||{}).name:null}));
+  if(G.phase==='night')v.myPick=G.picks[p.pid]||null;
+  if(p.role==='politi'){v.cop=G.cop[p.pid]||[];v.copDone=G.copNight[p.pid]===G.round}
+  if(G.phase==='day')v.myVote=G.votes[p.pid]||null;
+  return v;
+ }
+ function sync(){for(const pid in conns){const p=P(pid);try{if(p&&conns[pid].open)conns[pid].send(view(p))}catch(e){}}save();render()}
+
+ function checkWin(){const a=alive(),g=a.filter(p=>p.role==='grinch').length;if(g===0)G.winner='alver';else if(g>=a.length-g)G.winner='grinch'}
+
+ const act={
+  deal(){
+   const n=G.players.length,s=G.setup,list=[...Array(s.g).fill('grinch'),...Array(s.e).fill('engel'),...Array(s.p).fill('politi'),...(s.s?['snomann']:[]),...(s.r?['rudolf']:[])];
+   if(list.length>n||n<4)return;
+   while(list.length<n)list.push('alv');
+   for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+   G.players.forEach((p,i)=>{p.role=list[i];p.alive=true});
+   Object.assign(G,{phase:'roles',round:0,picks:{},cop:{},copNight:{},votes:{},voteOpen:false,story:'',result:'',winner:null});sync();
+  },
+  night(){G.round++;G.picks={};G.story='';G.result='';G.phase='night';sync()},
+  morning(){
+   const gs=alive().filter(p=>p.role==='grinch'),cnt={};
+   gs.forEach(g=>{const t=G.picks[g.pid];if(t)cnt[t]=(cnt[t]||0)+1});
+   const max=Math.max(0,...Object.values(cnt)),top=Object.keys(cnt).filter(k=>cnt[k]===max);
+   const prot=new Set(alive().filter(p=>p.role==='engel').map(p=>G.picks[p.pid]).filter(Boolean));
+   if(!top.length)G.story='Natten var stille. Grinchene klarte ikke å bestemme seg.';
+   else{const v=P(rnd(top));if(prot.has(v.pid))G.story=rnd(SAVED);else{v.alive=false;G.story=rnd(STORIES).replace('{n}',v.name)+` ${v.name} var ${R[v.role].n}.`}}
+   G.phase='morning';checkWin();sync();
+  },
+  day(){G.phase='day';G.votes={};G.voteOpen=false;stopT();left=timer;sync()},
+  openvote(){G.voteOpen=true;stopT();sync()},
+  closevote(){
+   const cnt={};let rud='';
+   alive().forEach(p=>{const t=G.votes[p.pid];if(!t)return;const w=p.role==='rudolf'?2:1;cnt[t]=(cnt[t]||0)+w;if(p.role==='rudolf')rud=` Rudolf (${p.name}) stemte på ${P(t).name} med dobbel stemme.`});
+   const max=Math.max(0,...Object.values(cnt)),top=Object.keys(cnt).filter(k=>cnt[k]===max);
+   const tally=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).map(k=>`${P(k).name} ${cnt[k]}`).join(' · ');
+   if(top.length!==1)G.result='Uavgjort. Ingen ble stemt ut.';
+   else{const v=P(top[0]);v.alive=false;G.result=`${v.name} ble stemt ut og var … ${R[v.role].n}!`;if(v.role==='snomann')G.winner='snomann'}
+   G.result+=rud;G.tally=tally;G.voteOpen=false;G.phase='verdict';if(!G.winner)checkWin();sync();
+  },
+  end(){G.phase='end';sync()},
+  lobby(){G.players=G.players.filter(p=>p.online);G.players.forEach(p=>{p.role=null;p.alive=true});Object.assign(G,{phase:'lobby',winner:null,story:'',result:''});sync()},
+  quit(){ls.del('mpn-host');location.href=location.pathname}
+ };
+
+ const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ function stopT(){clearInterval(tick);tick=null}
+ function startT(){if(tick){stopT();render();return}if(left<=0)left=timer;tick=setInterval(()=>{left--;const c=$('clk');if(c)c.textContent=left>0?fmt(left):'Stem!';if(left<=0){stopT();render()}},1000);render()}
+
+ function render(){
+  document.body.classList.toggle('is-night',G.phase==='night');
+  const a=alive(),url=location.origin+location.pathname+'?r='+G.code;
+  const pills=G.players.map(p=>`<span class="pl${p.online?'':' off'}${p.alive||G.phase==='lobby'?'':' dead'}">${esc(p.name)}${G.phase==='lobby'?` <button data-kick="${esc(p.pid)}" aria-label="Fjern ${esc(p.name)}">x</button>`:''}</span>`).join('');
+  let h='';
+  if(G.phase==='lobby'){
+   const s=G.setup,n=G.players.length,al=n-s.g-s.e-s.p-(s.s?1:0)-(s.r?1:0);
+   h=`<div class="host-top"><div><p class="mut">Gå til nettsiden eller skann koden</p><div class="code">${esc(G.code)}</div><p class="small mut" style="overflow-wrap:anywhere">${esc(url)}</p>
+   <h2 style="margin-top:1.25rem">${n} med så langt</h2><div class="plist">${pills||'<span class="mut">Venter på spillere …</span>'}</div></div>
+   <div><div id="qr"></div><div class="box"><b>Roller</b>
+   <div class="nums"><label>Grinch<input type="number" id="sg" min="1" max="6" value="${s.g}"></label><label>Engler<input type="number" id="se" min="0" max="4" value="${s.e}"></label><label>Politi<input type="number" id="sp" min="0" max="4" value="${s.p}"></label></div>
+   <label class="check"><input type="checkbox" id="ss"${s.s?' checked':''}> Snømannen</label><label class="check"><input type="checkbox" id="sr"${s.r?' checked':''}> Rudolf</label>
+   <p>${al<0?'<span class="err">For mange roller.</span>':`${al} alver`}</p>
+   <button class="gold" data-a="deal"${al<0||n<4?' disabled':''}>Del ut roller</button>${n<4?'<p class="small mut">Trenger minst 4 spillere.</p>':''}</div></div></div>`;
+  }
+  if(G.phase==='roles')h=`<h2>Alle har fått en hemmelig rolle</h2><p class="say">Se på telefonen din, og ikke vis den til noen. Grinchene ser hvem de andre Grinchene er.</p><button class="gold" data-a="night">Natten senker seg</button>`;
+  if(G.phase==='night'){const d=a.filter(p=>G.picks[p.pid]).length;h=`<p class="mut">Natt ${G.round}</p><h2>Natten senker seg over verkstedet</h2><p class="say">Alle gjør et valg på telefonen sin. Grinchene velger et offer, englene beskytter, politiet etterforsker. Ikke titt på naboen!</p><div class="prog"><i style="width:${a.length?d/a.length*100:0}%"></i></div><p>${d} av ${a.length} har valgt</p><button class="gold" data-a="morning">God morgen!</button>`}
+  if(G.phase==='morning')h=`<p class="mut">Morgen ${G.round}</p><div class="story">${esc(G.story)}</div>${G.winner?`<button class="gold" data-a="end">Se hvem som vant</button>`:`<button class="gold" data-a="day">Start diskusjonen</button>`}`;
+  if(G.phase==='day'){const vd=a.filter(p=>G.votes[p.pid]).length;h=G.voteOpen?`<h2>Avstemning</h2><p class="say">Stem på telefonen. Du kan endre stemmen helt til spillederen avslutter.</p><div class="prog"><i style="width:${a.length?vd/a.length*100:0}%"></i></div><p>${vd} av ${a.length} har stemt</p><button class="gold" data-a="closevote">Avslutt avstemningen</button>`
+   :`<h2>Hvem er Grinchen?</h2><div class="clock" id="clk">${tick||left<timer?(left>0?fmt(left):'Stem!'):fmt(timer)}</div><div class="row" style="margin:1rem 0"><button data-t="go">${tick?'Pause':'Start klokka'}</button><button class="ghost" data-t="120">2 min</button><button class="ghost" data-t="180">3 min</button><button class="ghost" data-t="300">5 min</button></div><button class="gold" data-a="openvote">Åpne avstemningen</button>`}
+  if(G.phase==='verdict')h=`<div class="story">${esc(G.result)}</div><p class="mut">${esc(G.tally||'')}</p>${G.winner?`<button class="gold" data-a="end">Se hvem som vant</button>`:`<button class="gold" data-a="night">Ny natt</button>`}`;
+  if(G.phase==='end')h=`<h2 class="big-win">${WIN[G.winner]||'Spillet er over'}</h2><div class="rt">${G.players.map(p=>`<div><span>${p.alive?'':'✝ '}${esc(p.name)}</span><b>${R[p.role]?R[p.role].n:''}</b></div>`).join('')}</div><div class="row" style="margin-top:1.25rem"><button class="gold" data-a="lobby">Nytt spill, samme folk</button><button class="ghost" data-a="quit">Avslutt</button></div>`;
+  if(G.phase!=='lobby'&&G.phase!=='end')h+=`<div class="plist" style="margin-top:1.75rem">${pills}</div><details><summary>Spillederpanel (viser roller)</summary><p class="small mut">Bruk knappene hvis noe går galt, for eksempel om noen spiller med fysisk kort.</p><div class="rt">${G.players.map(p=>`<div><span>${esc(p.name)} · ${R[p.role]?R[p.role].n:'?'}${p.online?'':' (frakoblet)'}</span><button class="ghost" data-life="${esc(p.pid)}">${p.alive?'Drep':'Gjenoppliv'}</button></div>`).join('')}</div><div class="row" style="margin-top:0.625rem"><button class="ghost" data-a="end">Avslutt runden</button></div></details>`;
+  app.innerHTML=h;
+  if(G.phase==='lobby'){
+   if(typeof QRCode!=='undefined'){const qs=Math.round(Math.max(170,Math.min(420,Math.min(innerWidth*.22,innerHeight*.36))));new QRCode($('qr'),{text:url,width:qs,height:qs,colorDark:'#2a1a14',colorLight:'#efe8dc',correctLevel:QRCode.CorrectLevel.M})}else $('qr').style.display='none';
+   const upd=()=>{G.setup={g:Math.max(1,+$('sg').value||1),e:Math.max(0,+$('se').value||0),p:Math.max(0,+$('sp').value||0),s:$('ss').checked,r:$('sr').checked};save();setTimeout(render,0)};
+   ['sg','se','sp','ss','sr'].forEach(id=>$(id).addEventListener('change',upd));
+  }
+ }
+ app.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a&&act[b.dataset.a])act[b.dataset.a]();
+  if(b.dataset.kick){G.players=G.players.filter(p=>p.pid!==b.dataset.kick);try{conns[b.dataset.kick]&&conns[b.dataset.kick].send({t:'err',msg:'Du ble fjernet fra spillet.'})}catch(x){}delete conns[b.dataset.kick];sync()}
+  if(b.dataset.life){const p=P(b.dataset.life);p.alive=!p.alive;checkWin();sync()}
+  if(b.dataset.t){if(b.dataset.t==='go')startT();else{stopT();timer=+b.dataset.t;left=timer;render()}}
+ };
+ window.addEventListener('beforeunload',e=>{if(G.phase!=='lobby'||G.players.length){e.preventDefault();e.returnValue=''}});
+ let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,250)});
+ open();render();
+}
+
+/* =========================================================
+   PLAYER
+   ========================================================= */
+function startPlayer(code){
+ if(noPeer())return;
+ let pid=ls.get('mpn-pid');if(!pid){pid=Math.random().toString(36).slice(2)+Date.now().toString(36);ls.set('mpn-pid',pid)}
+ let name=ls.get('mpn-name-'+code)||'',V=null,peer,conn,showRole=false,retry=0;
+ history.replaceState(null,'',location.pathname+'?r='+code);
+
+ const ask=(msg)=>{
+  document.body.classList.remove('is-night');
+  app.innerHTML=`<p class="mut">Spillkode <b>${esc(code)}</b></p><h2>Mordet på Nissen</h2>${msg?`<p class="err">${esc(msg)}</p>`:''}<label for="nm"><b>Hva heter du?</b></label><div class="row" style="margin-top:0.5rem;flex-wrap:nowrap"><input id="nm" maxlength="24" autocomplete="given-name" value="${esc(name)}"><button id="nmgo">Bli med</button></div>`;
+  const f=()=>{const v=$('nm').value.trim();if(!v)return;name=v;ls.set('mpn-name-'+code,name);connect()};
+  $('nmgo').onclick=f;$('nm').addEventListener('keydown',e=>{if(e.key==='Enter')f()});$('nm').focus();
+ };
+ const connect=()=>{
+  app.innerHTML=`<h2>Kobler til …</h2><p class="mut">Spillkode ${esc(code)}</p>`;
+  if(!peer||peer.destroyed){peer=new Peer({debug:0});peer.on('open',dial);peer.on('error',e=>{if(e.type==='peer-unavailable'){conn$('');if(V){conn$('Finner ikke spillederen. Prøver igjen …');setTimeout(dial,3000)}else ask('Fant ikke noe spill med den koden. Sjekk koden, eller vent til spillederen har startet.')}else{conn$('Nettverksfeil. Prøver igjen …');setTimeout(()=>{try{peer.reconnect()}catch(x){}},3000)}});peer.on('disconnected',()=>setTimeout(()=>{try{peer.reconnect()}catch(x){}},2000))}
+  else dial();
+ };
+ function dial(){
+  try{conn&&conn.close()}catch(x){}
+  conn=peer.connect(PREFIX+code,{reliable:true});
+  conn.on('open',()=>{retry=0;conn$('');conn.send({t:'join',pid,name})});
+  conn.on('data',d=>{if(d&&d.t==='view'){V=d;draw()}else if(d&&d.t==='err'){V=null;ask(d.msg)}});
+  conn.on('close',()=>{if(!V)return;conn$('Mistet forbindelsen. Kobler til igjen …');setTimeout(dial,Math.min(8000,1500*++retry))});
+ }
+ const send=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
+
+ function draw(){
+  const v=V,me=v.me,r=me.role&&R[me.role];
+  document.body.classList.toggle('is-night',v.phase==='night');
+  const others=v.players.filter(p=>p.alive&&p.pid!==me.pid);
+  const list=(arr,sel,kind,lock)=>`<div class="choices">${arr.map(p=>`<button data-${kind}="${esc(p.pid)}" class="${p.pid===sel?'on':''}"${lock?' disabled':''}>${esc(p.name)}</button>`).join('')}</div>`;
+  let h=`<div class="me"><div><span class="mut small">Spillkode ${esc(v.code)}</span><br><b>${esc(me.name)}</b>${me.alive?'':' <span class="chip t-alene">ute</span>'}</div>${r?`<button class="ghost" data-x="role">${showRole?'Skjul rolle':'Vis rolle'}</button>`:''}</div>`;
+  if(r&&(showRole||v.phase==='roles'&&showRole))h+=roleCard(me.role);
+  if(r&&v.mates&&v.mates.length&&showRole)h+=`<div class="note">Grinch-kompiser: ${v.mates.map(m=>esc(m.name)+(m.alive?'':' (ute)')).join(', ')}</div>`;
+  if(v.phase==='lobby')h+=`<h2>Du er med!</h2><p>Venter på at spillederen deler ut rollene.</p><p class="mut">${v.players.length} spillere: ${v.players.map(p=>esc(p.name)).join(', ')}</p>`;
+  else if(v.phase==='roles')h+=showRole?`<p class="mut">Husk rollen din, og trykk «Skjul rolle» før noen ser den.</p>`:`<div class="hidden-role"><h2>Rollen din er klar</h2><p>Sørg for at ingen ser skjermen din.</p><button class="gold" data-x="role">Vis rollen min</button></div>`;
+  else if(!me.alive&&v.phase!=='end')h+=`<h2>Du er ute</h2><p>Du var ${r?r.n:''}. Ikke avslør noe, men nyt dramaet.</p>`;
+  else if(v.phase==='night'){
+   if(me.role==='grinch'){h+=`<h2>Velg et offer</h2>${v.mates&&v.mates.length?`<div class="note">${v.mates.filter(m=>m.alive).map(m=>`${esc(m.name)} vil ta: <b>${m.pick?esc(m.pick):'ingen ennå'}</b>`).join('<br>')||'Du er den siste Grinchen.'}</div>`:''}${list(others.filter(p=>!v.mates||!v.mates.some(m=>m.pid===p.pid)),v.myPick,'pick')}<p class="small mut">Bli enige. Er dere uenige, trekker spillet tilfeldig mellom valgene deres.</p>`}
+   else if(me.role==='engel')h+=`<h2>Hvem vil du beskytte?</h2>${list(others,v.myPick,'pick')}`;
+   else if(me.role==='politi'){const last=(v.cop||[]).filter(c=>c.round===v.round)[0];h+=`<h2>Hvem vil du sjekke?</h2>${last?`<div class="note">${esc(last.name)} er <span class="${last.isG?'bad':'ok'}">${last.isG?'en GRINCH!':'ikke en Grinch.'}</span></div>`:''}${list(others,v.myPick,'pick',v.copDone)}${(v.cop||[]).length>1?`<p class="small mut">Tidligere: ${v.cop.filter(c=>c.round!==v.round).map(c=>esc(c.name)+(c.isG?' (Grinch)':' (ikke Grinch)')).join(', ')}</p>`:''}`}
+   else h+=`<h2>Hvem mistenker du mest?</h2>${list(others,v.myPick,'pick')}<p class="small mut">Alle trykker om natten, så ingen kan se hvem som har en nattrolle.</p>`;
+   if(v.myPick)h+=`<p class="mut">Valget er registrert. Du kan endre det helt til morgenen kommer.</p>`;
+  }
+  else if(v.phase==='morning')h+=`<div class="story" style="font-size:1.5rem;padding:1.5rem">${esc(v.story)}</div><p>Hør på spillederen.</p>`;
+  else if(v.phase==='day')h+=v.voteOpen?`<h2>Stem ut en Grinch</h2>${list(others,v.myVote,'vote')}${v.myVote?'<p class="mut">Stemmen er registrert. Du kan endre den til avstemningen stenger.</p>':''}`:`<h2>Diskuter!</h2><p>Hvem oppfører seg mistenkelig? Avstemningen åpner snart.</p>`;
+  else if(v.phase==='verdict')h+=`<div class="story" style="font-size:1.5rem;padding:1.5rem">${esc(v.result)}</div>`;
+  else if(v.phase==='end')h+=`<h2>${WIN[v.winner]||'Spillet er over'}</h2><div class="rt">${v.players.map(p=>`<div><span>${esc(p.name)}</span><b>${R[p.role]?R[p.role].n:''}</b></div>`).join('')}</div>`;
+  app.innerHTML=h;
+ }
+ app.onclick=e=>{
+  const b=e.target.closest('button');if(!b||!V)return;
+  if(b.dataset.x==='role'){showRole=!showRole;draw()}
+  if(b.dataset.pick){V.myPick=b.dataset.pick;draw();send({t:'pick',target:b.dataset.pick})}
+  if(b.dataset.vote){V.myVote=b.dataset.vote;draw();send({t:'vote',target:b.dataset.vote})}
+ };
+ name?connect():ask('');
+}
+}
+</script>
+</body>
+</html>

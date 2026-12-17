@@ -102,6 +102,7 @@ details{margin-top:2.25rem}details summary{cursor:pointer;color:var(--mut);min-h
 .rt div{background:var(--glass);border:1px solid var(--stroke);border-radius:1.1rem;padding:.6rem .9rem;font-size:.95rem;display:flex;justify-content:space-between;gap:.5rem;align-items:center}
 .rt b{font-weight:500}
 .rt button{min-height:1.9rem;padding:0 .75rem;font-size:.8rem}
+.seg{display:flex;gap:.4rem;margin:.4rem 0 .6rem}.seg button{flex:1;min-height:2.6rem;padding:0 .5rem}.seg button.on{background:var(--cream);color:var(--choc);border-color:var(--cream)}
 .big-win{font-size:clamp(2.5rem,7vw,5.25rem)}
 </style>
 
@@ -123,6 +124,8 @@ details{margin-top:2.25rem}details summary{cursor:pointer;color:var(--mut);min-h
 .choices button.on::after{content:"✓";display:grid;place-items:center;font-size:.8rem;background:#7d1622;color:var(--cream);border:0}
 .choices button:disabled{opacity:.45}
 .choices button:disabled.on{opacity:1}
+.nightbar{display:flex;justify-content:space-between;align-items:center;gap:.6rem;background:var(--glass);border:1px solid var(--stroke);border-radius:999px;padding:.55rem .6rem .55rem 1.1rem;margin-bottom:.9rem;font-size:.9rem;color:var(--mut)}
+.nightbar b{font-size:1.3rem;font-weight:500;font-variant-numeric:tabular-nums;color:var(--lime);background:var(--glass2);border-radius:999px;padding:.1rem .8rem}
 .note{background:var(--glass);border:1px solid var(--stroke);border-radius:1.25rem;padding:.9rem 1.1rem;margin:.75rem 0}
 .ok{color:#a9c2a0;font-weight:500}.bad{color:#f08a8a;font-weight:500}
 #conn{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);background:rgb(42 26 20/.85);border:1px solid var(--stroke);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;border-radius:999px;padding:.75rem 1.4rem;font-size:.95rem;display:none;max-width:calc(100% - 2rem);text-align:center}
@@ -139,6 +142,10 @@ const $=id=>document.getElementById(id);
 const app=$('app');
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const fmtT=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
+const AC={c:null,get(){try{if(!this.c)this.c=new(window.AudioContext||window.webkitAudioContext)();if(this.c.state==='suspended')this.c.resume();return this.c}catch(e){return null}}};
+function bell(fs,gap,dur,vol){const c=AC.get();if(!c)return;fs.forEach((f,i)=>{const t=c.currentTime+.05+i*gap;[1,2.01,3.02].forEach((m,k)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol/((k+1)*(k+1)),t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+.05)})})}
+const SND={sleep:()=>bell([784,659,523,392],.6,2.4,.28),wake:()=>bell([523,659,784,1047,1319],.17,1.8,.24),tick:()=>bell([1175],0,.15,.09)};
 
 const ICON={
 grinch:'<svg viewBox="0 0 80 80"><circle cx="40" cy="48" r="24" fill="#5fae3a"/><path d="M14 36 Q36 0 68 30 Z" fill="#c8202c"/><rect x="12" y="30" width="56" height="9" rx="4.5" fill="#fff"/><circle cx="68" cy="30" r="6" fill="#fff"/><path d="M27 46 l10 3 M53 46 l-10 3" stroke="#1e3d12" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="51" r="3.5" fill="#f2d21b"/><circle cx="48" cy="51" r="3.5" fill="#f2d21b"/><path d="M27 59 Q40 70 55 57" fill="none" stroke="#1e3d12" stroke-width="3" stroke-linecap="round"/></svg>',
@@ -181,9 +188,10 @@ const saved=ls.get('mpn-host');
 if(saved&&saved.code)$('resume').innerHTML=`<button class="ghost" id="resgo">Fortsett spill ${esc(saved.code)}</button>`;
 const go=()=>{const c=$('jcode').value.trim().toUpperCase();if(c.length===4)startPlayer(c)};
 $('jgo').onclick=go;$('jcode').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
-$('hostgo').onclick=()=>startHost(null);
-if($('resgo'))$('resgo').onclick=()=>startHost(saved);
-if(params.get('r'))startPlayer(params.get('r').toUpperCase());
+$('hostgo').onclick=()=>{AC.get();startHost(null)};
+if($('resgo'))$('resgo').onclick=()=>{AC.get();startHost(saved)};
+if(params.get('r')&&params.get('k'))startCtrl(params.get('r').toUpperCase(),params.get('k'));
+else if(params.get('r'))startPlayer(params.get('r').toUpperCase());
 
 function noPeer(){if(typeof Peer==='undefined'){app.innerHTML='<h2>Får ikke lastet spillmotoren</h2><p>Sjekk nettforbindelsen og last inn siden på nytt.</p>';return true}return false}
 
@@ -195,7 +203,8 @@ function startHost(resume){
  const mk=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
  let G=resume||{code:mk(),phase:'lobby',players:[],round:0,picks:{},cop:{},copNight:{},votes:{},voteOpen:false,story:'',result:'',winner:null,setup:{g:2,e:2,p:2,s:false,r:false}};
  G.players.forEach(p=>p.online=false);
- const conns={};
+ if(!G.key)G.key=Math.random().toString(36).slice(2,8);
+ const conns={},ctrls=new Set();let showCQ=false;
  let peer,timer=180,left=180,tick=null,qrDone=false;
  const P=pid=>G.players.find(p=>p.pid===pid);
  const alive=()=>G.players.filter(p=>p.alive);
@@ -211,12 +220,18 @@ function startHost(resume){
   peer.on('disconnected',()=>{conn$('Kobler til på nytt …');setTimeout(()=>{try{peer.reconnect()}catch(x){}},2000)});
   peer.on('connection',c=>{
    c.on('data',d=>onMsg(c,d));
-   c.on('close',()=>{for(const pid in conns)if(conns[pid]===c){delete conns[pid];const p=P(pid);if(p)p.online=false;render()}});
+   c.on('close',()=>{if(ctrls.delete(c))render();for(const pid in conns)if(conns[pid]===c){delete conns[pid];const p=P(pid);if(p)p.online=false;render()}});
   });
  };
 
  function onMsg(c,d){
   if(!d||typeof d!=='object')return;
+  if(d.t==='ctrl'){if(d.k!==G.key){c.send({t:'err',msg:'Ugyldig kontrollkode.'});return}ctrls.add(c);showCQ=false;sync();return}
+  if(ctrls.has(c)){
+   if(d.t==='act'&&['deal','night','morning','day','openvote','closevote','end','lobby'].includes(d.a))act[d.a]();
+   if(d.t==='life'){const q=P(d.pid);if(q){q.alive=!q.alive;checkWin();sync()}}
+   return;
+  }
   if(d.t==='join'){
    const pid=String(d.pid||'').slice(0,40),name=String(d.name||'').trim().slice(0,24);
    let p=P(pid);
@@ -243,12 +258,21 @@ function startHost(resume){
    me:{pid:p.pid,name:p.name,role:G.phase==='lobby'?null:p.role,alive:p.alive},
    players:G.players.map(q=>({pid:q.pid,name:q.name,alive:q.alive,role:(!q.alive||G.phase==='end')?q.role:null}))};
   if(p.role==='grinch'&&G.phase!=='lobby')v.mates=G.players.filter(q=>q.role==='grinch'&&q.pid!==p.pid).map(q=>({pid:q.pid,name:q.name,alive:q.alive,pick:G.phase==='night'&&G.picks[q.pid]?(P(G.picks[q.pid])||{}).name:null}));
-  if(G.phase==='night')v.myPick=G.picks[p.pid]||null;
+  if(G.phase==='night'){v.myPick=G.picks[p.pid]||null;v.nightLeft=Math.max(0,Math.ceil((G.nightEnd-Date.now())/1000))}
   if(p.role==='politi'){v.cop=G.cop[p.pid]||[];v.copDone=G.copNight[p.pid]===G.round}
   if(G.phase==='day')v.myVote=G.votes[p.pid]||null;
   return v;
  }
- function sync(){for(const pid in conns){const p=P(pid);try{if(p&&conns[pid].open)conns[pid].send(view(p))}catch(e){}}save();render()}
+ function ctrlView(){
+  const nm=pid=>(P(pid)||{}).name||'?';
+  const night=G.phase==='night'?G.players.filter(p=>p.alive&&['grinch','engel','politi'].includes(p.role)).map(p=>({who:p.name,role:p.role,target:G.picks[p.pid]?nm(G.picks[p.pid]):null})):[];
+  const cnt={};if(G.phase==='day')G.players.forEach(p=>{const t=G.votes[p.pid];if(p.alive&&t)cnt[nm(t)]=(cnt[nm(t)]||0)+(p.role==='rudolf'?2:1)});
+  return {t:'ctrl',phase:G.phase,round:G.round,code:G.code,story:G.story,result:G.result,winner:G.winner,voteOpen:G.voteOpen,
+   nightLeft:G.phase==='night'?Math.max(0,Math.ceil((G.nightEnd-Date.now())/1000)):0,night,votes:cnt,
+   picked:G.players.filter(p=>p.alive&&(G.phase==='night'?G.picks[p.pid]:G.votes[p.pid])).length,alive:G.players.filter(p=>p.alive).length,
+   players:G.players.map(p=>({pid:p.pid,name:p.name,role:p.role,alive:p.alive,online:p.online}))};
+ }
+ function sync(){const cv=ctrlView();ctrls.forEach(c=>{try{c.open&&c.send(cv)}catch(e){}});for(const pid in conns){const p=P(pid);try{if(p&&conns[pid].open)conns[pid].send(view(p))}catch(e){}}save();render()}
 
  function checkWin(){const a=alive(),g=a.filter(p=>p.role==='grinch').length;if(g===0)G.winner='alver';else if(g>=a.length-g)G.winner='grinch'}
 
@@ -261,8 +285,9 @@ function startHost(resume){
    G.players.forEach((p,i)=>{p.role=list[i];p.alive=true});
    Object.assign(G,{phase:'roles',round:0,picks:{},cop:{},copNight:{},votes:{},voteOpen:false,story:'',result:'',winner:null});sync();
   },
-  night(){G.round++;G.picks={};G.story='';G.result='';G.phase='night';sync()},
+  night(){G.round++;G.picks={};G.story='';G.result='';G.phase='night';G.nightEnd=Date.now()+(G.setup.n||45)*1000;SND.sleep();startNight();sync()},
   morning(){
+   clearInterval(nt);SND.wake();
    const gs=alive().filter(p=>p.role==='grinch'),cnt={};
    gs.forEach(g=>{const t=G.picks[g.pid];if(t)cnt[t]=(cnt[t]||0)+1});
    const max=Math.max(0,...Object.values(cnt)),top=Object.keys(cnt).filter(k=>cnt[k]===max);
@@ -284,11 +309,14 @@ function startHost(resume){
   },
   end(){G.phase='end';sync()},
   lobby(){G.players=G.players.filter(p=>p.online);G.players.forEach(p=>{p.role=null;p.alive=true});Object.assign(G,{phase:'lobby',winner:null,story:'',result:''});sync()},
+  showctrl(){showCQ=true;render()},
   quit(){ls.del('mpn-host');location.href=location.pathname}
  };
 
  const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
  function stopT(){clearInterval(tick);tick=null}
+ let nt=null,lastTick=0;
+ function startNight(){clearInterval(nt);lastTick=0;nt=setInterval(()=>{if(G.phase!=='night'){clearInterval(nt);return}const l=Math.ceil((G.nightEnd-Date.now())/1000);const el=$('nclk');if(el)el.textContent=fmtT(Math.max(0,l));if(l<=5&&l>0&&l!==lastTick){lastTick=l;SND.tick()}if(l<=0)act.morning()},250)}
  function startT(){if(tick){stopT();render();return}if(left<=0)left=timer;tick=setInterval(()=>{left--;const c=$('clk');if(c)c.textContent=left>0?fmt(left):'Stem!';if(left<=0){stopT();render()}},1000);render()}
 
  function render(){
@@ -299,15 +327,20 @@ function startHost(resume){
   if(G.phase==='lobby'){
    const s=G.setup,n=G.players.length,al=n-s.g-s.e-s.p-(s.s?1:0)-(s.r?1:0);
    h=`<div class="host-top"><div><p class="mut">Gå til nettsiden eller skann koden</p><div class="code">${esc(G.code)}</div><p class="small mut" style="overflow-wrap:anywhere">${esc(url)}</p>
-   <h2 style="margin-top:1.25rem">${n} med så langt</h2><div class="plist">${pills||'<span class="mut">Venter på spillere …</span>'}</div></div>
+   <h2 style="margin-top:1.25rem">${n} med så langt</h2><div class="plist">${pills||'<span class="mut">Venter på spillere …</span>'}</div>
+   <div class="box" style="margin-top:1.5rem;max-width:30rem"><p class="small mut" style="margin:0">Spilleder</p>
+   <div class="seg"><button class="ghost${G.lead?'':' on'}" data-mode="play">Jeg spiller med</button><button class="ghost${G.lead?' on':''}" data-mode="lead">Jeg leder bare</button></div>
+   ${G.lead?(ctrls.size?'<p class="ok" style="margin:.4rem 0 0">Kontrollen er koblet til på telefonen din.</p>':showCQ?'<div id="cqr" style="background:var(--cream);padding:.7rem;border-radius:1.2rem;width:max-content;margin:.6rem 0"></div><p class="small mut" style="margin:0">Skann med din egen telefon. Der ser du alle roller og hva alle velger, og du kan styre spillet.</p>':'<p class="small mut" style="margin:.2rem 0 .7rem">Styr spillet og se alle roller fra din egen telefon.</p><button class="ghost" data-a="showctrl">Vis kontroll-QR</button>'):'<p class="small mut" style="margin:.2rem 0 0">Skann den store QR-koden med din egen telefon for å bli med som spiller.</p>'}
+   </div></div>
    <div><div id="qr"></div><div class="box"><b>Roller</b>
    <div class="nums"><label>Grinch<input type="number" id="sg" min="1" max="6" value="${s.g}"></label><label>Engler<input type="number" id="se" min="0" max="4" value="${s.e}"></label><label>Politi<input type="number" id="sp" min="0" max="4" value="${s.p}"></label></div>
    <label class="check"><input type="checkbox" id="ss"${s.s?' checked':''}> Snømannen</label><label class="check"><input type="checkbox" id="sr"${s.r?' checked':''}> Rudolf</label>
+   <p class="small mut" style="margin:.9rem 0 0">Nattetid</p><div class="seg">${[30,45,60].map(x=>`<button class="ghost${(s.n||45)===x?' on':''}" data-ns="${x}">${x} sek</button>`).join('')}</div>
    <p>${al<0?'<span class="err">For mange roller.</span>':`${al} alver`}</p>
    <button class="gold" data-a="deal"${al<0||n<4?' disabled':''}>Del ut roller</button>${n<4?'<p class="small mut">Trenger minst 4 spillere.</p>':''}</div></div></div>`;
   }
   if(G.phase==='roles')h=`<h2>Alle har fått en hemmelig rolle</h2><p class="say">Se på telefonen din, og ikke vis den til noen. Grinchene ser hvem de andre Grinchene er.</p><button class="gold" data-a="night">Natten senker seg</button>`;
-  if(G.phase==='night'){const d=a.filter(p=>G.picks[p.pid]).length;h=`<p class="mut">Natt ${G.round}</p><h2>Natten senker seg over verkstedet</h2><p class="say">Alle gjør et valg på telefonen sin. Grinchene velger et offer, englene beskytter, politiet etterforsker. Ikke titt på naboen!</p><div class="prog"><i style="width:${a.length?d/a.length*100:0}%"></i></div><p>${d} av ${a.length} har valgt</p><button class="gold" data-a="morning">God morgen!</button>`}
+  if(G.phase==='night'){const d=a.filter(p=>G.picks[p.pid]).length,l=Math.max(0,Math.ceil((G.nightEnd-Date.now())/1000));h=`<p class="mut">Natt ${G.round}</p><h2>Sov, verksted!</h2><div class="clock" id="nclk">${fmtT(l)}</div><p class="say">Alle holder telefonen inntil seg og gjør valget sitt. Når tiden er ute, våkner verkstedet.</p><div class="prog"><i style="width:${a.length?d/a.length*100:0}%"></i></div><p>${d} av ${a.length} har valgt</p><button class="ghost" data-a="morning">Vekk alle nå</button>`}
   if(G.phase==='morning')h=`<p class="mut">Morgen ${G.round}</p><div class="story">${esc(G.story)}</div>${G.winner?`<button class="gold" data-a="end">Se hvem som vant</button>`:`<button class="gold" data-a="day">Start diskusjonen</button>`}`;
   if(G.phase==='day'){const vd=a.filter(p=>G.votes[p.pid]).length;h=G.voteOpen?`<h2>Avstemning</h2><p class="say">Stem på telefonen. Du kan endre stemmen helt til spillederen avslutter.</p><div class="prog"><i style="width:${a.length?vd/a.length*100:0}%"></i></div><p>${vd} av ${a.length} har stemt</p><button class="gold" data-a="closevote">Avslutt avstemningen</button>`
    :`<h2>Hvem er Grinchen?</h2><div class="clock" id="clk">${tick||left<timer?(left>0?fmt(left):'Stem!'):fmt(timer)}</div><div class="row" style="margin:1rem 0"><button data-t="go">${tick?'Pause':'Start klokka'}</button><button class="ghost" data-t="120">2 min</button><button class="ghost" data-t="180">3 min</button><button class="ghost" data-t="300">5 min</button></div><button class="gold" data-a="openvote">Åpne avstemningen</button>`}
@@ -316,8 +349,9 @@ function startHost(resume){
   if(G.phase!=='lobby'&&G.phase!=='end')h+=`<div class="plist" style="margin-top:1.75rem">${pills}</div><details><summary>Spillederpanel (viser roller)</summary><p class="small mut">Bruk knappene hvis noe går galt, for eksempel om noen spiller med fysisk kort.</p><div class="rt">${G.players.map(p=>`<div><span>${esc(p.name)} · ${R[p.role]?R[p.role].n:'?'}${p.online?'':' (frakoblet)'}</span><button class="ghost" data-life="${esc(p.pid)}">${p.alive?'Drep':'Gjenoppliv'}</button></div>`).join('')}</div><div class="row" style="margin-top:0.625rem"><button class="ghost" data-a="end">Avslutt runden</button></div></details>`;
   app.innerHTML=h;
   if(G.phase==='lobby'){
+   if(showCQ&&$('cqr')&&typeof QRCode!=='undefined')new QRCode($('cqr'),{text:url+'&k='+G.key,width:150,height:150,colorDark:'#2a1a14',colorLight:'#efe8dc',correctLevel:QRCode.CorrectLevel.M});
    if(typeof QRCode!=='undefined'){const qs=Math.round(Math.max(170,Math.min(420,Math.min(innerWidth*.22,innerHeight*.36))));new QRCode($('qr'),{text:url,width:qs,height:qs,colorDark:'#2a1a14',colorLight:'#efe8dc',correctLevel:QRCode.CorrectLevel.M})}else $('qr').style.display='none';
-   const upd=()=>{G.setup={g:Math.max(1,+$('sg').value||1),e:Math.max(0,+$('se').value||0),p:Math.max(0,+$('sp').value||0),s:$('ss').checked,r:$('sr').checked};save();setTimeout(render,0)};
+   const upd=()=>{G.setup={n:G.setup.n||45,g:Math.max(1,+$('sg').value||1),e:Math.max(0,+$('se').value||0),p:Math.max(0,+$('sp').value||0),s:$('ss').checked,r:$('sr').checked};save();setTimeout(render,0)};
    ['sg','se','sp','ss','sr'].forEach(id=>$(id).addEventListener('change',upd));
   }
  }
@@ -325,12 +359,56 @@ function startHost(resume){
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a&&act[b.dataset.a])act[b.dataset.a]();
   if(b.dataset.kick){G.players=G.players.filter(p=>p.pid!==b.dataset.kick);try{conns[b.dataset.kick]&&conns[b.dataset.kick].send({t:'err',msg:'Du ble fjernet fra spillet.'})}catch(x){}delete conns[b.dataset.kick];sync()}
+  if(b.dataset.mode){G.lead=b.dataset.mode==='lead';save();render()}
+  if(b.dataset.ns){G.setup.n=+b.dataset.ns;save();render()}
   if(b.dataset.life){const p=P(b.dataset.life);p.alive=!p.alive;checkWin();sync()}
   if(b.dataset.t){if(b.dataset.t==='go')startT();else{stopT();timer=+b.dataset.t;left=timer;render()}}
  };
  window.addEventListener('beforeunload',e=>{if(G.phase!=='lobby'||G.players.length){e.preventDefault();e.returnValue=''}});
+ if(G.phase==='night'&&G.nightEnd)startNight();
  let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,250)});
  open();render();
+}
+
+/* =========================================================
+   SPILLEDERKONTROLL (telefon)
+   ========================================================= */
+function startCtrl(code,key){
+ if(noPeer())return;
+ history.replaceState(null,'',location.pathname+'?r='+code+'&k='+encodeURIComponent(key));
+ let peer,conn,C=null,cdl=0,retry=0;
+ const send=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
+ app.innerHTML='<h2>Kobler til kontrollen …</h2>';
+ peer=new Peer({debug:0});
+ peer.on('open',dial);
+ peer.on('error',e=>{conn$(e.type==='peer-unavailable'?'Finner ikke spillet. Prøver igjen …':'Nettverksfeil. Prøver igjen …');setTimeout(()=>{try{peer.disconnected?peer.reconnect():dial()}catch(x){}},3000)});
+ function dial(){try{conn&&conn.close()}catch(x){}conn=peer.connect(PREFIX+code,{reliable:true});
+  conn.on('open',()=>{retry=0;conn$('');conn.send({t:'ctrl',k:key})});
+  conn.on('data',d=>{if(d&&d.t==='ctrl'){C=d;cdl=Date.now()+(d.nightLeft||0)*1000;draw()}else if(d&&d.t==='err')app.innerHTML=`<h2>${esc(d.msg)}</h2>`});
+  conn.on('close',()=>{conn$('Mistet forbindelsen. Kobler til igjen …');setTimeout(dial,Math.min(8000,1500*++retry))});}
+ setInterval(()=>{const el=$('cnl');if(el&&cdl)el.textContent=fmtT(Math.max(0,Math.ceil((cdl-Date.now())/1000)))},500);
+ const NEXT={lobby:[['deal','Del ut roller']],roles:[['night','Natten senker seg']],night:[['morning','Vekk alle nå']],end:[['lobby','Nytt spill, samme folk']]};
+ const PHASE={lobby:'Lobby',roles:'Roller delt ut',night:'Natt',morning:'Morgen',day:'Dag',verdict:'Dom',end:'Slutt'};
+ const VERB={grinch:'vil ta',engel:'beskytter',politi:'sjekker'};
+ function draw(){
+  const c=C;document.body.classList.toggle('is-night',c.phase==='night');
+  let nx=NEXT[c.phase]||[];
+  if(c.phase==='morning')nx=c.winner?[['end','Se hvem som vant']]:[['day','Start diskusjonen']];
+  if(c.phase==='day')nx=c.voteOpen?[['closevote','Avslutt avstemningen']]:[['openvote','Åpne avstemningen']];
+  if(c.phase==='verdict')nx=c.winner?[['end','Se hvem som vant']]:[['night','Ny natt']];
+  let h=`<div class="me"><div><span class="mut small">Spillederkontroll · ${esc(c.code)}</span><br><b>${PHASE[c.phase]||''}${c.round?' '+c.round:''}</b></div></div>`;
+  if(c.phase==='night')h+=`<div class="nightbar"><span>${c.picked} av ${c.alive} har valgt</span><b id="cnl">${fmtT(Math.max(0,Math.ceil((cdl-Date.now())/1000)))}</b></div>`;
+  h+=`<div class="row" style="margin-bottom:1rem">${nx.map(([a,t])=>`<button class="gold" data-ca="${a}">${t}</button>`).join('')}</div>`;
+  if(c.phase==='night')h+=`<div class="note">${c.night.length?c.night.map(n=>`<div>${esc(n.who)} <span class="mut">(${R[n.role].n})</span> ${VERB[n.role]}: <b>${n.target?esc(n.target):'…'}</b></div>`).join(''):'Ingen nattroller i live.'}</div>`;
+  if(c.phase==='morning')h+=`<div class="note">${esc(c.story)}</div>`;
+  if(c.phase==='verdict')h+=`<div class="note">${esc(c.result)}</div>`;
+  if(c.phase==='day'&&c.voteOpen)h+=`<div class="note">${c.picked} av ${c.alive} har stemt${Object.keys(c.votes).length?'<br>'+Object.entries(c.votes).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`${esc(n)}: <b>${v}</b>`).join(' · '):''}</div>`;
+  if(c.phase==='end')h+=`<h2>${WIN[c.winner]||'Spillet er over'}</h2>`;
+  if(c.phase==='lobby')h+=`<p class="mut">${c.players.length} spillere er med. Rollene velger du på storskjermen.</p>`;
+  if(c.phase!=='lobby')h+=`<p class="small mut" style="margin:1.2rem 0 .4rem">Alle roller</p><div class="rt">${c.players.map(p=>`<div><span>${p.alive?'':'✝ '}${esc(p.name)} · <b>${R[p.role]?R[p.role].n:'?'}</b>${p.online?'':' <span class="mut">(frakoblet)</span>'}</span><button class="ghost" data-cl="${esc(p.pid)}">${p.alive?'Drep':'Gjenoppliv'}</button></div>`).join('')}</div>`;
+  app.innerHTML=h;
+ }
+ app.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ca)send({t:'act',a:b.dataset.ca});if(b.dataset.cl)send({t:'life',pid:b.dataset.cl})};
 }
 
 /* =========================================================
@@ -357,11 +435,14 @@ function startPlayer(code){
   try{conn&&conn.close()}catch(x){}
   conn=peer.connect(PREFIX+code,{reliable:true});
   conn.on('open',()=>{retry=0;conn$('');conn.send({t:'join',pid,name})});
-  conn.on('data',d=>{if(d&&d.t==='view'){V=d;draw()}else if(d&&d.t==='err'){V=null;ask(d.msg)}});
+  conn.on('data',d=>{if(d&&d.t==='view'){const pv=V&&V.phase;V=d;if(d.phase==='night'){pdl=Date.now()+(d.nightLeft||0)*1000;if(pv!=='night')buzz(300)}else if(pv==='night')buzz([120,80,120]);draw()}else if(d&&d.t==='err'){V=null;ask(d.msg)}});
   conn.on('close',()=>{if(!V)return;conn$('Mistet forbindelsen. Kobler til igjen …');setTimeout(dial,Math.min(8000,1500*++retry))});
  }
  const send=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
 
+ let pdl=0;
+ const buzz=x=>{try{navigator.vibrate&&navigator.vibrate(x)}catch(e){}};
+ setInterval(()=>{const el=$('pnl');if(el&&pdl)el.textContent=fmtT(Math.max(0,Math.ceil((pdl-Date.now())/1000)))},500);
  function draw(){
   const v=V,me=v.me,r=me.role&&R[me.role];
   document.body.classList.toggle('is-night',v.phase==='night');
@@ -374,6 +455,7 @@ function startPlayer(code){
   else if(v.phase==='roles')h+=showRole?`<p class="mut">Husk rollen din, og trykk «Skjul rolle» før noen ser den.</p>`:`<div class="hidden-role"><h2>Rollen din er klar</h2><p>Sørg for at ingen ser skjermen din.</p><button class="gold" data-x="role">Vis rollen min</button></div>`;
   else if(!me.alive&&v.phase!=='end')h+=`<h2>Du er ute</h2><p>Du var ${r?r.n:''}. Ikke avslør noe, men nyt dramaet.</p>`;
   else if(v.phase==='night'){
+   h+=`<div class="nightbar"><span>Natt ${v.round} · hold telefonen inntil deg</span><b id="pnl">${fmtT(Math.max(0,Math.ceil((pdl-Date.now())/1000)))}</b></div>`;
    if(me.role==='grinch'){h+=`<h2>Velg et offer</h2>${v.mates&&v.mates.length?`<div class="note">${v.mates.filter(m=>m.alive).map(m=>`${esc(m.name)} vil ta: <b>${m.pick?esc(m.pick):'ingen ennå'}</b>`).join('<br>')||'Du er den siste Grinchen.'}</div>`:''}${list(others.filter(p=>!v.mates||!v.mates.some(m=>m.pid===p.pid)),v.myPick,'pick')}<p class="small mut">Bli enige. Er dere uenige, trekker spillet tilfeldig mellom valgene deres.</p>`}
    else if(me.role==='engel')h+=`<h2>Hvem vil du beskytte?</h2>${list(others,v.myPick,'pick')}`;
    else if(me.role==='politi'){const last=(v.cop||[]).filter(c=>c.round===v.round)[0];h+=`<h2>Hvem vil du sjekke?</h2>${last?`<div class="note">${esc(last.name)} er <span class="${last.isG?'bad':'ok'}">${last.isG?'en GRINCH!':'ikke en Grinch.'}</span></div>`:''}${list(others,v.myPick,'pick',v.copDone)}${(v.cop||[]).length>1?`<p class="small mut">Tidligere: ${v.cop.filter(c=>c.round!==v.round).map(c=>esc(c.name)+(c.isG?' (Grinch)':' (ikke Grinch)')).join(', ')}</p>`:''}`}

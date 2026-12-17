@@ -132,11 +132,56 @@ details{margin-top:2.25rem}details summary{cursor:pointer;color:var(--mut);min-h
 </style>
 <div id="conn"></div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 {
 const PREFIX='mpn-xmas-26-';
+
+/* ---- Tilkobling: meldinger via offentlige MQTT-meglere over WebSocket (fungerer på mobilnett) ---- */
+const BROKERS=(new URLSearchParams(location.search).get('b')||'wss://broker.emqx.io:8084/mqtt,wss://broker.hivemq.com:8884/mqtt').split(',');
+const TOP='mpn26x/';
+class Ev{constructor(){this.h={}}on(e,f){(this.h[e]=this.h[e]||[]).push(f);return this}emit(e,...a){(this.h[e]||[]).slice().forEach(f=>{try{f(...a)}catch(x){console.error(x)}})}}
+class MConn extends Ev{
+ constructor(peer,remote,cid){super();this.peer=peer;this.remote=remote;this.cid=cid;this.open=false;this.seen=Date.now();this.dead=false}
+ send(d){if(!this.dead)this.peer._pub(this.remote,{k:'data',cid:this.cid,d})}
+ close(){if(this.dead)return;this.peer._pub(this.remote,{k:'bye',cid:this.cid});this._lost()}
+ _lost(){if(this.dead)return;this.dead=true;this.open=false;clearTimeout(this.t);delete this.peer.conns[this.cid];this.emit('close')}
+}
+class MPeer extends Ev{
+ constructor(id){
+  super();this.id=(typeof id==='string'&&id)||('c'+Math.random().toString(36).slice(2,10));this.conns={};this.seenM=new Set();this.seenQ=[];this.opened=false;this.destroyed=false;this.disconnected=false;
+  this.cl=BROKERS.map(u=>{let c;try{c=mqtt.connect(u,{clientId:'mpn'+Math.random().toString(36).slice(2,12),keepalive:20,reconnectPeriod:2500,connectTimeout:8000,clean:true})}catch(e){return null}
+   c.on('connect',()=>{c.subscribe(TOP+this.id,{qos:1});if(!this.opened){this.opened=true;this.emit('open',this.id)}});
+   c.on('message',(t,buf)=>{let m;try{m=JSON.parse(buf.toString())}catch(e){return}this._in(m)});
+   c.on('error',()=>{});
+   return c}).filter(Boolean);
+  this.hb=setInterval(()=>this._beat(),4000);
+  setTimeout(()=>{if(!this.opened)this.emit('error',{type:'network'})},12000);
+ }
+ _pub(to,m){m.f=this.id;m.mid=Math.random().toString(36).slice(2,12);const s=JSON.stringify(m);this.cl.forEach(c=>{if(c.connected)c.publish(TOP+to,s,{qos:1})})}
+ _in(m){
+  if(!m||!m.mid||this.seenM.has(m.mid))return;this.seenM.add(m.mid);this.seenQ.push(m.mid);if(this.seenQ.length>1000)this.seenM.delete(this.seenQ.shift());
+  let c=this.conns[m.cid];
+  if(m.k==='conn'){if(!c){c=new MConn(this,m.f,m.cid);c.open=true;this.conns[m.cid]=c;this.emit('connection',c)}this._pub(m.f,{k:'ack',cid:m.cid});return}
+  if(!c){if(m.k==='data'||m.k==='ping')this._pub(m.f,{k:'bye',cid:m.cid});return}
+  c.seen=Date.now();
+  if(m.k==='ack'&&!c.open){c.open=true;clearTimeout(c.t);c.emit('open')}
+  else if(m.k==='data')c.emit('data',m.d);
+  else if(m.k==='bye')c._lost();
+ }
+ _beat(){const now=Date.now();Object.values(this.conns).forEach(c=>{if(!c.open)return;this._pub(c.remote,{k:'ping',cid:c.cid});if(now-c.seen>18000)c._lost()})}
+ connect(rid){
+  const cid=Math.random().toString(36).slice(2,12),c=new MConn(this,rid,cid);this.conns[cid]=c;let tries=0;
+  const knock=()=>{if(c.open||c.dead)return;if(++tries>5){c.dead=true;delete this.conns[cid];this.emit('error',{type:'peer-unavailable'});return}this._pub(rid,{k:'conn',cid});c.t=setTimeout(knock,2500)};
+  if(this.opened)knock();else this.on('open',knock);
+  return c;
+ }
+ reconnect(){}
+ destroy(){this.destroyed=true;clearInterval(this.hb);this.cl.forEach(c=>{try{c.end(true)}catch(e){}})}
+}
+if(typeof mqtt!=='undefined')window.Peer=MPeer;
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const app=$('app');
@@ -325,18 +370,20 @@ function startHost(resume){
   const pills=G.players.map(p=>`<span class="pl${p.online?'':' off'}${p.alive||G.phase==='lobby'?'':' dead'}">${esc(p.name)}${G.phase==='lobby'?` <button data-kick="${esc(p.pid)}" aria-label="Fjern ${esc(p.name)}">x</button>`:''}</span>`).join('');
   let h='';
   if(G.phase==='lobby'){
-   const s=G.setup,n=G.players.length,al=n-s.g-s.e-s.p-(s.s?1:0)-(s.r?1:0);
+   const s=G.setup,n=G.players.length;
+   if(s.auto!==false){const [g,e,pp]=n<6?[1,1,1]:n<9?[2,1,1]:n<13?[2,2,2]:n<18?[3,2,2]:[4,2,2];s.g=g;s.e=e;s.p=pp}
+   const al=n-s.g-s.e-s.p-(s.s?1:0)-(s.r?1:0);
    h=`<div class="host-top"><div><p class="mut">Gå til nettsiden eller skann koden</p><div class="code">${esc(G.code)}</div><p class="small mut" style="overflow-wrap:anywhere">${esc(url)}</p>
    <h2 style="margin-top:1.25rem">${n} med så langt</h2><div class="plist">${pills||'<span class="mut">Venter på spillere …</span>'}</div>
    <div class="box" style="margin-top:1.5rem;max-width:30rem"><p class="small mut" style="margin:0">Spilleder</p>
    <div class="seg"><button class="ghost${G.lead?'':' on'}" data-mode="play">Jeg spiller med</button><button class="ghost${G.lead?' on':''}" data-mode="lead">Jeg leder bare</button></div>
    ${G.lead?(ctrls.size?'<p class="ok" style="margin:.4rem 0 0">Kontrollen er koblet til på telefonen din.</p>':showCQ?'<div id="cqr" style="background:var(--cream);padding:.7rem;border-radius:1.2rem;width:max-content;margin:.6rem 0"></div><p class="small mut" style="margin:0">Skann med din egen telefon. Der ser du alle roller og hva alle velger, og du kan styre spillet.</p>':'<p class="small mut" style="margin:.2rem 0 .7rem">Styr spillet og se alle roller fra din egen telefon.</p><button class="ghost" data-a="showctrl">Vis kontroll-QR</button>'):'<p class="small mut" style="margin:.2rem 0 0">Skann den store QR-koden med din egen telefon for å bli med som spiller.</p>'}
    </div></div>
-   <div><div id="qr"></div><div class="box"><b>Roller</b>
+   <div><div id="qr"></div><div class="box"><div class="row" style="justify-content:space-between"><b>Roller</b>${s.auto!==false?'<span class="chip t-ond">Automatisk</span>':'<button class="ghost" data-auto="1" style="min-height:2rem;font-size:.8rem;padding:0 .8rem">Tilbake til automatisk</button>'}</div>
    <div class="nums"><label>Grinch<input type="number" id="sg" min="1" max="6" value="${s.g}"></label><label>Engler<input type="number" id="se" min="0" max="4" value="${s.e}"></label><label>Politi<input type="number" id="sp" min="0" max="4" value="${s.p}"></label></div>
    <label class="check"><input type="checkbox" id="ss"${s.s?' checked':''}> Snømannen</label><label class="check"><input type="checkbox" id="sr"${s.r?' checked':''}> Rudolf</label>
    <p class="small mut" style="margin:.9rem 0 0">Nattetid</p><div class="seg">${[30,45,60].map(x=>`<button class="ghost${(s.n||45)===x?' on':''}" data-ns="${x}">${x} sek</button>`).join('')}</div>
-   <p>${al<0?'<span class="err">For mange roller.</span>':`${al} alver`}</p>
+   <p>${al<0?`<span class="err">For mange roller for ${n} spillere.</span>`:`${n} spillere: ${s.g} Grinch, ${s.e} ${s.e===1?'engel':'engler'}, ${s.p} politi${s.s?', Snømannen':''}${s.r?', Rudolf':''} og <b>${al} ${al===1?'alv':'alver'}</b>`}</p>
    <button class="gold" data-a="deal"${al<0||n<4?' disabled':''}>Del ut roller</button>${n<4?'<p class="small mut">Trenger minst 4 spillere.</p>':''}</div></div></div>`;
   }
   if(G.phase==='roles')h=`<h2>Alle har fått en hemmelig rolle</h2><p class="say">Se på telefonen din, og ikke vis den til noen. Grinchene ser hvem de andre Grinchene er.</p><button class="gold" data-a="night">Natten senker seg</button>`;
@@ -351,7 +398,7 @@ function startHost(resume){
   if(G.phase==='lobby'){
    if(showCQ&&$('cqr')&&typeof QRCode!=='undefined')new QRCode($('cqr'),{text:url+'&k='+G.key,width:150,height:150,colorDark:'#2a1a14',colorLight:'#efe8dc',correctLevel:QRCode.CorrectLevel.M});
    if(typeof QRCode!=='undefined'){const qs=Math.round(Math.max(170,Math.min(420,Math.min(innerWidth*.22,innerHeight*.36))));new QRCode($('qr'),{text:url,width:qs,height:qs,colorDark:'#2a1a14',colorLight:'#efe8dc',correctLevel:QRCode.CorrectLevel.M})}else $('qr').style.display='none';
-   const upd=()=>{G.setup={n:G.setup.n||45,g:Math.max(1,+$('sg').value||1),e:Math.max(0,+$('se').value||0),p:Math.max(0,+$('sp').value||0),s:$('ss').checked,r:$('sr').checked};save();setTimeout(render,0)};
+   const upd=e=>{const man=['sg','se','sp'].includes(e.target.id);G.setup={auto:man?false:G.setup.auto,n:G.setup.n||45,g:Math.max(1,+$('sg').value||1),e:Math.max(0,+$('se').value||0),p:Math.max(0,+$('sp').value||0),s:$('ss').checked,r:$('sr').checked};save();setTimeout(render,0)};
    ['sg','se','sp','ss','sr'].forEach(id=>$(id).addEventListener('change',upd));
   }
  }
@@ -359,6 +406,7 @@ function startHost(resume){
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.a&&act[b.dataset.a])act[b.dataset.a]();
   if(b.dataset.kick){G.players=G.players.filter(p=>p.pid!==b.dataset.kick);try{conns[b.dataset.kick]&&conns[b.dataset.kick].send({t:'err',msg:'Du ble fjernet fra spillet.'})}catch(x){}delete conns[b.dataset.kick];sync()}
+  if(b.dataset.auto){G.setup.auto=true;save();render()}
   if(b.dataset.mode){G.lead=b.dataset.mode==='lead';save();render()}
   if(b.dataset.ns){G.setup.n=+b.dataset.ns;save();render()}
   if(b.dataset.life){const p=P(b.dataset.life);p.alive=!p.alive;checkWin();sync()}
